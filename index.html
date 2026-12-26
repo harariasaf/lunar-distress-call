@@ -4,7 +4,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
 <style>
-/* Layout: one mission-control console column; transmission → clues → diagnosis → debrief */
+/* Layout: one mission-control console column; per case: scene → transmission → clues → diagnosis → debrief */
 :root {
   --bg: #0b1424;
   --panel: #111e33;
@@ -35,10 +35,14 @@ header { display: flex; justify-content: space-between; align-items: end; gap: 1
 h1 { font: 700 clamp(28px, 6vw, 44px)/1.05 var(--display); margin: 4px 0 0; text-wrap: balance; }
 .score { font: 500 13px var(--mono); color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .score b { display: block; font: 700 28px var(--display); color: var(--fg); }
+.cases { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill { font: 500 12px var(--mono); letter-spacing: .06em; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
+.pill.now { border-color: var(--flare); color: var(--flare); }
+.pill.done { border-color: var(--ok); color: var(--ok); }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 20px; }
-.panel h2 { font: 700 18px var(--display); margin: 0 0 12px; letter-spacing: .02em; display: flex; align-items: center; gap: 10px; }
+.panel h2 { font: 700 18px var(--display); margin: 0 0 12px; letter-spacing: .02em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .tag { font: 500 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 2px 6px; }
-.signal { display: flex; align-items: center; gap: 8px; font: 500 12px var(--mono); color: var(--flare); margin-bottom: 12px; }
+.signal { display: flex; align-items: center; gap: 8px; font: 500 12px var(--mono); color: var(--flare); margin-bottom: 12px; flex-wrap: wrap; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--flare); animation: blink 1.2s infinite; }
 @keyframes blink { 50% { opacity: .25; } }
 .transmission { font: 400 15.5px/1.75 var(--mono); margin: 0; white-space: pre-wrap; min-height: 9em; }
@@ -60,7 +64,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .choices { display: grid; gap: 10px; }
 .choice { text-align: left; display: flex; gap: 12px; align-items: center; }
-.choice .k { font: 700 14px var(--mono); color: var(--flare); width: 1.6em; }
+.choice .k { font: 700 14px var(--mono); color: var(--flare); width: 1.6em; flex: none; }
 .choice.wrong { border-color: var(--bad); color: var(--bad); }
 .choice.wrong .k { color: var(--bad); }
 .choice.right { border-color: var(--ok); background: rgba(79,209,165,.1); }
@@ -74,6 +78,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .debrief ul { padding-left: 20px; margin: 0; display: grid; gap: 6px; }
 .verdict { font: 700 22px var(--display); margin: 0 0 14px; }
 .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+.final { text-align: center; }
+.final .big { font: 700 64px/1 var(--display); color: var(--flare); margin: 8px 0; font-variant-numeric: tabular-nums; }
+.final .row { justify-content: center; }
 .scene { width: 100%; max-width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--line); }
 .sway { animation: sway 4s ease-in-out infinite; }
 @keyframes sway { 50% { transform: translateY(-4px); } }
@@ -86,133 +93,228 @@ button:disabled { opacity: .45; cursor: not-allowed; }
       <div class="eyebrow">Artemis Base · Mission Control</div>
       <h1>Lunar Distress Call</h1>
     </div>
-    <div class="score">POINTS AVAILABLE<b id="points">3</b></div>
+    <div class="score">TOTAL SCORE<b id="total">0</b></div>
   </header>
 
-  <svg class="scene" viewBox="0 0 960 420" role="img" aria-label="A sick astronaut on the Moon calling for help during a solar flare">
-    <defs>
-      <radialGradient id="flare" cx=".9" cy=".05" r=".6"><stop offset="0" stop-color="#ffcf70"/><stop offset=".25" stop-color="#ff9f1c" stop-opacity=".55"/><stop offset="1" stop-color="#0b1424" stop-opacity="0"/></radialGradient>
-      <linearGradient id="visor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#c0781e"/><stop offset="1" stop-color="#5a2e0a"/></linearGradient>
-      <linearGradient id="moon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa3ad"/><stop offset="1" stop-color="#4a525c"/></linearGradient>
-    </defs>
-    <rect width="960" height="420" fill="#070d18"/>
-    <rect width="960" height="420" fill="url(#flare)"/>
-    <g fill="#fff"><circle cx="60" cy="40" r="1.5"/><circle cx="200" cy="90" r="1.2"/><circle cx="330" cy="30" r="1.4"/><circle cx="470" cy="70" r="1"/><circle cx="120" cy="160" r="1.1"/><circle cx="560" cy="140" r="1.2"/></g>
-    <g stroke="#ff9f1c" stroke-width="2" opacity=".45"><line x1="880" y1="20" x2="620" y2="230"/><line x1="900" y1="40" x2="700" y2="280"/><line x1="860" y1="10" x2="520" y2="200"/></g>
-    <circle cx="150" cy="95" r="34" fill="#3d7bd9"/><path d="M130 80 q15 -10 30 5 q-5 15 -20 12 z M150 110 q15 0 22 -12 q2 12 -10 20 z" fill="#4fbf7a"/>
-    <path d="M0 300 Q200 270 420 295 T960 285 L960 420 L0 420 Z" fill="url(#moon)"/>
-    <ellipse cx="170" cy="360" rx="70" ry="12" fill="#3a414a"/><ellipse cx="170" cy="356" rx="60" ry="8" fill="#5c646e"/>
-    <ellipse cx="820" cy="385" rx="80" ry="13" fill="#3a414a"/>
-    <g transform="translate(40 230)"><path d="M0 70 v-40 a50 50 0 0 1 100 0 v40 z" fill="#c9ced6"/><rect x="38" y="40" width="24" height="30" rx="3" fill="#243856"/><text x="50" y="20" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="#243856">BASE</text></g>
-    <g class="sway"><g transform="translate(380 150) scale(.62)">
-      <ellipse cx="0" cy="248" rx="80" ry="12" fill="#22272e" opacity=".7"/>
-      <rect x="-62" y="40" width="124" height="120" rx="16" fill="#cfc8bf"/>
-      <rect x="-44" y="150" width="38" height="80" rx="14" fill="#f1ede8"/><rect x="6" y="150" width="38" height="80" rx="14" fill="#f1ede8"/>
-      <rect x="-50" y="220" width="48" height="24" rx="8" fill="#7c7c86"/><rect x="2" y="220" width="48" height="24" rx="8" fill="#7c7c86"/>
-      <rect x="-52" y="50" width="104" height="120" rx="26" fill="#f7f4ef"/>
-      <rect x="-36" y="70" width="72" height="74" rx="10" fill="#9aa6b6"/><text x="0" y="112" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#243856">VEST</text>
-      <rect x="-84" y="62" width="34" height="88" rx="16" fill="#f1ede8"/><circle cx="-67" cy="154" r="16" fill="#c9c4bc"/>
-      <g transform="rotate(-60 66 72)"><rect x="50" y="62" width="34" height="88" rx="16" fill="#f1ede8"/><circle cx="67" cy="154" r="16" fill="#c9c4bc"/></g>
-      <circle cx="0" cy="10" r="58" fill="#f7f4ef"/><ellipse cx="0" cy="14" rx="42" ry="36" fill="url(#visor)"/><ellipse cx="-16" cy="0" rx="12" ry="7" fill="#fff5d6" opacity=".7"/>
-      <rect x="58" y="-6" width="10" height="34" rx="3" fill="#cfc8bf"/><line x1="63" y1="-6" x2="63" y2="-40" stroke="#cfc8bf" stroke-width="3"/><circle cx="63" cy="-44" r="5" fill="#ff6b6b"/>
-    </g></g>
-    <g>
-      <path d="M500 40 h400 a18 18 0 0 1 18 18 v118 a18 18 0 0 1 -18 18 h-300 l-90 50 l26 -50 h-36 a18 18 0 0 1 -18 -18 v-118 a18 18 0 0 1 18 -18 z" fill="#fffaf2" stroke="#ff9f1c" stroke-width="3"/>
-      <text x="700" y="82" text-anchor="middle" font-size="26" font-weight="700" font-family="Chakra Petch, Segoe UI, sans-serif" fill="#0b1424">Mission Control, help!</text>
-      <text x="700" y="118" text-anchor="middle" font-size="18" font-family="IBM Plex Sans, Segoe UI, sans-serif" fill="#3a2a10">I feel very sick and tired,</text>
-      <text x="700" y="144" text-anchor="middle" font-size="18" font-family="IBM Plex Sans, Segoe UI, sans-serif" fill="#3a2a10">and my skin is burning red.</text>
-      <text x="700" y="170" text-anchor="middle" font-size="18" font-family="IBM Plex Sans, Segoe UI, sans-serif" fill="#3a2a10">What's wrong with me?</text>
-    </g>
-    <text x="940" y="405" text-anchor="end" font-size="13" font-family="IBM Plex Mono, monospace" fill="#ff9f1c">⚠ SOLAR FLARE ALERT</text>
-  </svg>
+  <div class="cases" id="pills"></div>
 
-  <section class="panel">
-    <div class="signal"><span class="dot"></span>INCOMING TRANSMISSION · CMDR. LEE · DELAY 1.3 s</div>
-    <p class="transmission" id="msg"></p>
-    <div class="row"><button id="skip">Show full message</button></div>
-  </section>
+  <div id="game">
+    <div class="wrap" style="max-width:none">
+      <svg class="scene" viewBox="0 0 960 420" role="img" aria-label="A sick astronaut on the Moon calling Mission Control for help">
+        <defs>
+          <radialGradient id="flare" cx=".9" cy=".05" r=".6"><stop offset="0" stop-color="#ffcf70"/><stop offset=".25" stop-color="#ff9f1c" stop-opacity=".55"/><stop offset="1" stop-color="#0b1424" stop-opacity="0"/></radialGradient>
+          <linearGradient id="visor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".5" stop-color="#c0781e"/><stop offset="1" stop-color="#5a2e0a"/></linearGradient>
+          <linearGradient id="moon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa3ad"/><stop offset="1" stop-color="#4a525c"/></linearGradient>
+        </defs>
+        <rect width="960" height="420" fill="#070d18"/>
+        <rect id="flareGlow" width="960" height="420" fill="url(#flare)"/>
+        <g fill="#fff"><circle cx="60" cy="40" r="1.5"/><circle cx="200" cy="90" r="1.2"/><circle cx="330" cy="30" r="1.4"/><circle cx="470" cy="70" r="1"/><circle cx="120" cy="160" r="1.1"/><circle cx="560" cy="140" r="1.2"/></g>
+        <g id="flareRays" stroke="#ff9f1c" stroke-width="2" opacity=".45"><line x1="880" y1="20" x2="620" y2="230"/><line x1="900" y1="40" x2="700" y2="280"/><line x1="860" y1="10" x2="520" y2="200"/></g>
+        <circle cx="150" cy="95" r="34" fill="#3d7bd9"/><path d="M130 80 q15 -10 30 5 q-5 15 -20 12 z M150 110 q15 0 22 -12 q2 12 -10 20 z" fill="#4fbf7a"/>
+        <path d="M0 300 Q200 270 420 295 T960 285 L960 420 L0 420 Z" fill="url(#moon)"/>
+        <ellipse cx="170" cy="360" rx="70" ry="12" fill="#3a414a"/><ellipse cx="170" cy="356" rx="60" ry="8" fill="#5c646e"/>
+        <ellipse cx="820" cy="385" rx="80" ry="13" fill="#3a414a"/>
+        <g id="dustCloud" fill="#b8bec6" opacity=".35"><circle cx="300" cy="300" r="40"/><circle cx="350" cy="290" r="30"/><circle cx="260" cy="310" r="26"/></g>
+        <g transform="translate(40 230)"><path d="M0 70 v-40 a50 50 0 0 1 100 0 v40 z" fill="#c9ced6"/><rect x="38" y="40" width="24" height="30" rx="3" fill="#243856"/><text x="50" y="20" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" fill="#243856">BASE</text></g>
+        <g class="sway"><g transform="translate(380 150) scale(.62)">
+          <ellipse cx="0" cy="248" rx="80" ry="12" fill="#22272e" opacity=".7"/>
+          <rect x="-62" y="40" width="124" height="120" rx="16" fill="#cfc8bf"/>
+          <rect x="-44" y="150" width="38" height="80" rx="14" fill="#f1ede8"/><rect x="6" y="150" width="38" height="80" rx="14" fill="#f1ede8"/>
+          <rect x="-50" y="220" width="48" height="24" rx="8" fill="#7c7c86"/><rect x="2" y="220" width="48" height="24" rx="8" fill="#7c7c86"/>
+          <rect x="-52" y="50" width="104" height="120" rx="26" fill="#f7f4ef"/>
+          <rect x="-36" y="70" width="72" height="74" rx="10" fill="#9aa6b6"/>
+          <rect x="-84" y="62" width="34" height="88" rx="16" fill="#f1ede8"/><circle cx="-67" cy="154" r="16" fill="#c9c4bc"/>
+          <g transform="rotate(-60 66 72)"><rect x="50" y="62" width="34" height="88" rx="16" fill="#f1ede8"/><circle cx="67" cy="154" r="16" fill="#c9c4bc"/></g>
+          <circle cx="0" cy="10" r="58" fill="#f7f4ef"/><ellipse cx="0" cy="14" rx="42" ry="36" fill="url(#visor)"/><ellipse cx="-16" cy="0" rx="12" ry="7" fill="#fff5d6" opacity=".7"/>
+          <rect x="58" y="-6" width="10" height="34" rx="3" fill="#cfc8bf"/><line x1="63" y1="-6" x2="63" y2="-40" stroke="#cfc8bf" stroke-width="3"/><circle cx="63" cy="-44" r="5" fill="#ff6b6b"/>
+        </g></g>
+        <g>
+          <path d="M500 40 h400 a18 18 0 0 1 18 18 v118 a18 18 0 0 1 -18 18 h-300 l-90 50 l26 -50 h-36 a18 18 0 0 1 -18 -18 v-118 a18 18 0 0 1 18 -18 z" fill="#fffaf2" stroke="#ff9f1c" stroke-width="3"/>
+          <text x="700" y="82" text-anchor="middle" font-size="26" font-weight="700" font-family="Chakra Petch, Segoe UI, sans-serif" fill="#0b1424">Mission Control, help!</text>
+          <text id="b1" x="700" y="118" text-anchor="middle" font-size="18" font-family="IBM Plex Sans, Segoe UI, sans-serif" fill="#3a2a10"></text>
+          <text id="b2" x="700" y="144" text-anchor="middle" font-size="18" font-family="IBM Plex Sans, Segoe UI, sans-serif" fill="#3a2a10"></text>
+          <text id="b3" x="700" y="170" text-anchor="middle" font-size="18" font-family="IBM Plex Sans, Segoe UI, sans-serif" fill="#3a2a10"></text>
+        </g>
+        <text id="alertText" x="940" y="405" text-anchor="end" font-size="13" font-family="IBM Plex Mono, monospace" fill="#ff9f1c"></text>
+      </svg>
 
-  <section class="panel">
-    <h2>Clues <span class="tag" id="clueCount">0 / 3 opened</span></h2>
-    <ol class="clues" id="clues"></ol>
-    <div class="row"><button class="primary" id="nextClue">Open clue 1</button></div>
-    <p class="hint">Guess early for more points. Each clue you open costs 1 point, and each wrong guess costs 1 point.</p>
-  </section>
+      <section class="panel">
+        <div class="signal"><span class="dot"></span><span id="signal"></span></div>
+        <p class="transmission" id="msg"></p>
+        <div class="row"><button id="skip">Show full message</button></div>
+      </section>
 
-  <section class="panel">
-    <h2>Your diagnosis</h2>
-    <div class="choices" id="choices"></div>
-    <p class="feedback" id="feedback" aria-live="polite"></p>
-  </section>
+      <section class="panel">
+        <h2>Clues <span class="tag" id="clueCount">0 / 3 opened</span> <span class="tag" id="caseLeft">3 points available</span></h2>
+        <ol class="clues" id="clues"></ol>
+        <div class="row"><button class="primary" id="nextClue">Open clue 1</button></div>
+        <p class="hint">Guess early for more points. Each clue you open costs 1 point, and each wrong guess costs 1 point.</p>
+      </section>
 
-  <section class="panel debrief" id="debrief" hidden>
-    <p class="verdict" id="verdict"></p>
-    <h3>The medical problem</h3>
-    <p><strong>Acute radiation sickness.</strong> A solar flare sent a burst of high-energy particles to the Moon's surface while the astronaut was outside. A large dose in a short time damages the body's cells, especially cells that divide quickly, like the stomach lining, skin and bone marrow. That causes vomiting, tiredness and red skin, and later a weaker immune system.</p>
+      <section class="panel">
+        <h2>Your diagnosis</h2>
+        <div class="choices" id="choices"></div>
+        <p class="feedback" id="feedback" aria-live="polite"></p>
+      </section>
 
-    <h3>How the device helps</h3>
-    <ul>
-      <li><strong>Inner radiation protection vest:</strong> it is made of polyethylene, a light plastic rich in hydrogen, and worn under the spacesuit. It shields vital organs like the bone marrow, stomach and lungs, so they receive a smaller dose and the sickness is milder.</li>
-      <li><strong>Personal dosimeter:</strong> it shows exactly how much radiation the astronaut received, so doctors on Earth can choose the right treatment.</li>
-      <li><strong>Treatment on the base:</strong> the astronaut stays in the shielded storm shelter and gets anti-nausea medicine, fluids, and medicine that helps the bone marrow make new blood cells.</li>
-    </ul>
+      <section class="panel debrief" id="debrief" hidden>
+        <p class="verdict" id="verdict"></p>
+        <h3>The medical problem</h3>
+        <p id="dProblem"></p>
+        <h3 id="dDeviceTitle">How the device helps</h3>
+        <ul id="dDevice"></ul>
+        <h3>What makes treatment harder on the Moon</h3>
+        <ul id="dHarder"></ul>
+        <div class="row"><button class="primary" id="nextCase">Next distress call</button></div>
+      </section>
+    </div>
+  </div>
 
-    <h3>What makes treatment harder on the Moon</h3>
-    <ul>
-      <li><strong>No atmosphere or magnetic field:</strong> nothing blocks the radiation, so a flare can deliver a dangerous dose within hours.</li>
-      <li><strong>Little warning time:</strong> some solar particles arrive in under an hour, which may not be enough to get back to shelter.</li>
-      <li><strong>No hospital:</strong> the trip back to Earth takes about 3 days. Severe cases can need blood transfusions or a bone marrow transplant, which are not possible on the Moon.</li>
-      <li><strong>Weak immune system in a closed base:</strong> even a small infection can become dangerous in a small shared space.</li>
-      <li><strong>Weight limit:</strong> heavy lead suits used on Earth can't be worn on a moonwalk, so the protection is only partial.</li>
-    </ul>
+  <section class="panel final" id="final" hidden>
+    <div class="eyebrow">Mission complete</div>
+    <p class="big" id="finalScore"></p>
+    <p class="verdict" id="finalText"></p>
     <div class="row"><button class="primary" id="again">Play again</button></div>
   </section>
 </div>
 
 <script>
-const MESSAGE = `Mission Control, this is Commander Lee.
+const CASES = [
+  {
+    signal: 'INCOMING TRANSMISSION · CMDR. LEE · DELAY 1.3 s',
+    bubble: ['I feel very sick and tired,', 'and my skin is burning red.', "What's wrong with me?"],
+    alert: '⚠ SOLAR FLARE ALERT', flare: true, dust: false,
+    message: `Mission Control, this is Commander Lee.
 
 I was outside on a moonwalk this afternoon when the alarm went off, and I hurried back to base. A few hours later I started feeling very sick. I've thrown up twice, I'm extremely tired, and I have a headache. My skin feels warm and looks red, like a sunburn, even though the Sun can't reach me through my suit.
 
-Please advise. Over.`;
+Please advise. Over.`,
+    clues: [
+      "<strong>The alarm:</strong> the alarm during the moonwalk was a solar flare warning. The Moon has no atmosphere or magnetic field, so the flare's particles hit the surface directly.",
+      '<strong>The timing:</strong> the vomiting started only a few hours after the event. That is a typical early sign of a large dose, because the damage hits cells that divide quickly, like the stomach lining.',
+      "<strong>The dosimeter:</strong> the astronaut's personal dosimeter shows a reading far above normal for that day."
+    ],
+    choices: [
+      { text: 'Food poisoning', why: "Food poisoning doesn't explain the alarm, the red skin, or the high dosimeter reading." },
+      { text: 'Acute radiation sickness', right: true },
+      { text: 'Heat stroke from a broken cooling system', why: "Heat stroke doesn't explain the alarm or the high dosimeter reading, and the suit's cooling system was working." }
+    ],
+    problem: '<strong>Acute radiation sickness.</strong> A solar flare sent a burst of high-energy particles to the surface while the astronaut was outside. A large dose in a short time damages cells that divide quickly, like the stomach lining, skin and bone marrow. That causes vomiting, tiredness and red skin, and later a weaker immune system.',
+    deviceTitle: 'How the device helps: radiation protection vest + dosimeter',
+    device: [
+      '<strong>Inner radiation protection vest:</strong> made of polyethylene, a light plastic rich in hydrogen, and worn under the spacesuit. It shields the bone marrow, stomach and lungs, so they receive a smaller dose and the sickness is milder.',
+      '<strong>Personal dosimeter:</strong> shows exactly how much radiation the astronaut received, so doctors on Earth can choose the right treatment.',
+      '<strong>Treatment on the base:</strong> rest in the shielded storm shelter, anti-nausea medicine, fluids, and medicine that helps the bone marrow make new blood cells.'
+    ],
+    harder: [
+      '<strong>No atmosphere or magnetic field:</strong> nothing blocks the radiation, so a flare can deliver a dangerous dose within hours.',
+      '<strong>Little warning time:</strong> some solar particles arrive in under an hour.',
+      '<strong>No hospital:</strong> the trip back to Earth takes about 3 days. Blood transfusions or a bone marrow transplant are not possible on the Moon.',
+      "<strong>Weight limit:</strong> heavy lead suits used on Earth can't be worn on a moonwalk, so the protection is only partial."
+    ]
+  },
+  {
+    signal: 'INCOMING TRANSMISSION · ENG. PATEL · DELAY 1.3 s',
+    bubble: ['My back hurts so much', 'that I can’t stand still.', 'It comes in waves!'],
+    alert: 'MEDICAL ALERT · DAY 160', flare: false, dust: false,
+    message: `Mission Control, this is Engineer Patel.
 
-const CLUES = [
-  '<strong>The alarm:</strong> the alarm during the moonwalk was a solar flare warning. The Moon has no atmosphere or magnetic field, so the flare\'s particles hit the surface directly.',
-  '<strong>The timing:</strong> the vomiting started only a few hours after the event. That is a typical early sign of a large dose, because the damage hits cells that divide quickly, like the stomach lining.',
-  '<strong>The dosimeter:</strong> the astronaut\'s personal dosimeter shows a reading far above normal for that day.'
-];
+Since this morning I've had a sharp pain on my right side, low on my back. It comes in waves, and when it hits I can't sit or stand still. Now the pain is moving down toward my belly. I feel sick to my stomach, and my urine looks a little pink.
 
-const CHOICES = [
-  { k: 'A', text: 'Food poisoning', right: false, why: 'Food poisoning doesn\'t explain the alarm, the red skin, or the high dosimeter reading.' },
-  { k: 'B', text: 'Acute radiation sickness', right: true },
-  { k: 'C', text: 'Heat stroke from a broken cooling system', right: false, why: 'Heat stroke doesn\'t explain the alarm or the high dosimeter reading, and the suit\'s cooling system was working.' }
+Please advise. Over.`,
+    clues: [
+      '<strong>Bone loss:</strong> Patel has lived in low gravity for 160 days. Bones lose calcium in low gravity, and that calcium ends up in the urine.',
+      '<strong>Water rationing:</strong> water on the base is limited, and Patel has been drinking less than usual, so the urine is very concentrated.',
+      "<strong>The type of pain:</strong> it comes in waves and moves from the back toward the groin. That points to something blocking the urinary tract, not to a muscle."
+    ],
+    choices: [
+      { text: 'Appendicitis', why: 'Appendicitis pain is usually steady, low on the right side of the belly, and doesn’t come in waves or cause pink urine.' },
+      { text: 'A pulled back muscle', why: 'A pulled muscle hurts when you move, but it doesn’t come in waves, cause nausea, or make the urine pink.' },
+      { text: 'Kidney stone', right: true }
+    ],
+    problem: '<strong>Kidney stone.</strong> A hard lump of minerals, mostly calcium, formed in the kidney. When it moves into the tube that carries urine to the bladder, it causes strong pain that comes in waves and can scratch the tube, which makes the urine pink.',
+    deviceTitle: 'How the device helps: portable ultrasound',
+    device: [
+      '<strong>Finds the stone:</strong> a portable ultrasound uses sound waves to make a picture of the kidney, without any radiation. It shows where the stone is and how big it is.',
+      '<strong>Guides the treatment:</strong> it shows whether the stone is blocking the urine. A small stone can pass with water and pain medicine.',
+      '<strong>Can move the stone:</strong> new ultrasound methods can push a stone along or break it into smaller pieces without surgery.'
+    ],
+    harder: [
+      '<strong>Little water:</strong> drinking a lot to flush the stone out is hard when water is rationed.',
+      '<strong>Low gravity (1/6 of Earth’s):</strong> the stone may not move down the way it would on Earth.',
+      '<strong>No doctor on site:</strong> a crew member runs the scan while doctors on Earth guide them.',
+      '<strong>No surgery room:</strong> if the stone gets stuck, the closest hospital is about 3 days away.'
+    ]
+  },
+  {
+    signal: 'INCOMING TRANSMISSION · SCI. COHEN · DELAY 1.3 s',
+    bubble: ['I keep coughing and sneezing,', 'my eyes are itchy,', 'and it’s hard to breathe.'],
+    alert: 'AIR QUALITY WARNING · AIRLOCK 2', flare: false, dust: true,
+    message: `Mission Control, this is Scientist Cohen.
+
+I just came back from collecting rock samples. Since I took my suit off inside the airlock, I can't stop sneezing and coughing. My eyes are red and itchy, my throat is scratchy, and it's harder to take a deep breath. The air smells a bit like burnt gunpowder.
+
+Please advise. Over.`,
+    clues: [
+      '<strong>The airlock:</strong> the symptoms started right after Cohen took the suit off inside the airlock, after a long walk on the surface.',
+      '<strong>The smell:</strong> Apollo astronauts said that lunar dust smells like burnt gunpowder once it is brought inside.',
+      '<strong>The air filter:</strong> the base computer shows that the air filter in airlock 2 is clogged and the air is full of tiny particles.'
+    ],
+    choices: [
+      { text: 'Lung irritation from lunar dust', right: true },
+      { text: 'A common cold', why: 'A cold doesn’t start the minute you enter the airlock, and it doesn’t come with a gunpowder smell or a clogged filter.' },
+      { text: 'Lack of oxygen from a suit leak', why: 'A suit leak would cause dizziness and confusion while still outside, not sneezing and itchy eyes after taking the suit off.' }
+    ],
+    problem: '<strong>Lung and eye irritation from lunar dust</strong> (sometimes called "lunar hay fever"). Lunar dust is extremely fine and sharp like tiny pieces of glass, because there is no wind or water on the Moon to smooth it. It sticks to suits, gets into the base, and irritates the eyes, nose and lungs.',
+    deviceTitle: 'How the device helps: HEPA air filter + pulse oximeter',
+    device: [
+      '<strong>HEPA air filter:</strong> traps the tiny dust particles in the air of the base, so the astronaut stops breathing them in.',
+      '<strong>Pulse oximeter:</strong> a small clip on the finger that measures oxygen in the blood, to check that the lungs still work well.',
+      '<strong>Treatment:</strong> rinsing the eyes with clean water, an inhaler to open the airways, and a face mask until the air is clean.'
+    ],
+    harder: [
+      '<strong>The dust gets everywhere:</strong> it sticks to suits and tools because of static electricity and is very hard to remove.',
+      '<strong>Closed air:</strong> the base has a small amount of air that is recycled, so dust keeps floating around.',
+      '<strong>Low gravity:</strong> dust falls slowly and stays in the air longer than on Earth.',
+      '<strong>Unknown long-term effects:</strong> nobody has breathed lunar dust for years, so doctors don’t know the long-term damage.'
+    ]
+  }
 ];
 
 const $ = id => document.getElementById(id);
-let opened, wrong, done, typer;
+let caseIdx, opened, wrong, done, total, results, typer;
 
+function c() { return CASES[caseIdx]; }
 function points() { return Math.max(0, 3 - opened - wrong); }
-function renderPoints() { $('points').textContent = points(); }
+
+function renderPills() {
+  $('pills').innerHTML = CASES.map((_, i) => {
+    const cls = i < results.length ? 'done' : i === caseIdx ? 'now' : '';
+    const label = i < results.length ? `Case ${i + 1} · ${results[i]} pts` : `Case ${i + 1}`;
+    return `<span class="pill ${cls}">${label}</span>`;
+  }).join('');
+  $('total').textContent = total;
+  $('caseLeft').textContent = `${points()} points available`;
+}
 
 function typeMessage() {
   clearInterval(typer);
+  const text = c().message;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $('msg').textContent = text; return; }
   let i = 0;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) { $('msg').textContent = MESSAGE; return; }
   typer = setInterval(() => {
     i += 2;
-    $('msg').innerHTML = '';
-    $('msg').append(MESSAGE.slice(0, i));
-    if (i < MESSAGE.length) {
-      const c = document.createElement('span'); c.className = 'caret'; c.innerHTML = '&nbsp;';
-      $('msg').append(c);
+    $('msg').textContent = text.slice(0, i);
+    if (i < text.length) {
+      const k = document.createElement('span'); k.className = 'caret'; k.innerHTML = '&nbsp;';
+      $('msg').append(k);
     } else clearInterval(typer);
   }, 22);
 }
 
 function renderClues() {
-  $('clues').innerHTML = CLUES.map((c, i) =>
-    i < opened ? `<li class="clue open">${c}</li>` : `<li class="clue">Clue ${i + 1} · locked</li>`
+  $('clues').innerHTML = c().clues.map((t, i) =>
+    i < opened ? `<li class="clue open">${t}</li>` : `<li class="clue">Clue ${i + 1} · locked</li>`
   ).join('');
   $('clueCount').textContent = `${opened} / 3 opened`;
   $('nextClue').disabled = opened >= 3 || done;
@@ -221,50 +323,77 @@ function renderClues() {
 
 function renderChoices() {
   $('choices').innerHTML = '';
-  CHOICES.forEach((c, i) => {
+  c().choices.forEach((ch, i) => {
     const b = document.createElement('button');
-    b.className = 'choice'; b.id = 'choice-' + c.k;
-    b.innerHTML = `<span class="k">${c.k}</span><span>${c.text}</span>`;
-    b.onclick = () => guess(i, b);
+    b.className = 'choice'; b.id = `choice-${caseIdx}-${i}`;
+    b.innerHTML = `<span class="k">${'ABC'[i]}</span><span>${ch.text}</span>`;
+    b.onclick = () => guess(ch, b);
     $('choices').append(b);
   });
 }
 
-function guess(i, btn) {
+function guess(ch, btn) {
   if (done) return;
-  const c = CHOICES[i];
-  if (c.right) {
+  if (ch.right) {
     done = true;
+    const p = points();
+    total += p; results.push(p);
     btn.classList.add('right');
-    document.querySelectorAll('.choice').forEach(b => b.disabled = true);
-    btn.disabled = false;
+    document.querySelectorAll('.choice').forEach(b => { if (b !== btn) b.disabled = true; });
     $('feedback').className = 'feedback ok';
     $('feedback').textContent = 'Correct diagnosis. Read the debrief below.';
-    const p = points();
-    $('verdict').textContent = `Diagnosis confirmed: you scored ${p} of 3 points.`;
+    $('verdict').textContent = `Diagnosis confirmed: ${p} of 3 points.`;
+    $('dProblem').innerHTML = c().problem;
+    $('dDeviceTitle').textContent = c().deviceTitle;
+    $('dDevice').innerHTML = c().device.map(x => `<li>${x}</li>`).join('');
+    $('dHarder').innerHTML = c().harder.map(x => `<li>${x}</li>`).join('');
+    $('nextCase').textContent = caseIdx < CASES.length - 1 ? 'Next distress call' : 'See final score';
     $('debrief').hidden = false;
-    renderClues();
+    renderClues(); renderPills();
     $('debrief').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } else {
     wrong++;
     btn.classList.add('wrong'); btn.disabled = true;
     $('feedback').className = 'feedback bad';
-    $('feedback').textContent = 'Not quite. ' + c.why;
-    renderPoints();
+    $('feedback').textContent = 'Not quite. ' + ch.why;
+    renderPills();
   }
 }
 
-function start() {
+function loadCase() {
   opened = 0; wrong = 0; done = false;
+  const k = c();
+  $('signal').textContent = k.signal;
+  $('b1').textContent = k.bubble[0]; $('b2').textContent = k.bubble[1]; $('b3').textContent = k.bubble[2];
+  $('alertText').textContent = k.alert;
+  $('flareGlow').style.display = k.flare ? '' : 'none';
+  $('flareRays').style.display = k.flare ? '' : 'none';
+  $('dustCloud').style.display = k.dust ? '' : 'none';
   $('debrief').hidden = true;
   $('feedback').textContent = '';
-  renderPoints(); renderClues(); renderChoices(); typeMessage();
+  renderPills(); renderClues(); renderChoices(); typeMessage();
 }
 
-$('nextClue').onclick = () => { if (opened < 3) { opened++; renderClues(); renderPoints(); } };
-$('skip').onclick = () => { clearInterval(typer); $('msg').textContent = MESSAGE; };
-$('again').onclick = () => { start(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-start();
+function startGame() {
+  caseIdx = 0; total = 0; results = [];
+  $('final').hidden = true; $('game').hidden = false;
+  loadCase();
+}
+
+$('nextClue').onclick = () => { if (opened < 3) { opened++; renderClues(); renderPills(); } };
+$('skip').onclick = () => { clearInterval(typer); $('msg').textContent = c().message; };
+$('nextCase').onclick = () => {
+  if (caseIdx < CASES.length - 1) { caseIdx++; loadCase(); }
+  else {
+    $('game').hidden = true; $('final').hidden = false;
+    $('finalScore').textContent = `${total} / ${CASES.length * 3}`;
+    $('finalText').textContent = total >= 7 ? 'Excellent work, flight surgeon. The whole crew is safe.' : total >= 4 ? 'Good job. The crew is safe, but some diagnoses took a while.' : 'The crew made it, but try again to diagnose faster.';
+    renderPills();
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+$('again').onclick = () => { startGame(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+startGame();
 </script>
 
 </html>
